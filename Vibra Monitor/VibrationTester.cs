@@ -69,22 +69,24 @@ public class VibrationTester
     public static void VibraTest()
     {
         sumTestMeasurements = 0;
+        //testMeasurements.Clear;
         string trackId = GetConnectedDeviceSerial();
         string modelName = GetDeviceModelName();
-
+        bool deviceConected = IsDeviceConnected();
+        testMeasurements.Add($"TrackID: {GetDeviceModelName()}");
         Thread minhaThread = new Thread(() =>
         {
             Console.WriteLine("Thread iniciada...");
             Thread.Sleep(5000); 
             Console.WriteLine("Comando executado na thread!");
             ExecutarAdbShellComando("cqa_send -i TELL VIBRATORTEST TURN_OFF_VIBRATOR");
-            testOn = false;
-            if (counterVibraOn>6)
+            
+            if (counterVibraOn>15)
             {
                 ExecutarAdbShellComando("cqa_send -i START TESTPATTERN_DRAWABLE");
                 ExecutarAdbShellComando("cqa_send -i TELL TESTPATTERN_DRAWABLE ADD_DRAW_OBJECT CLEAR_DRAW_OBJECTS=TRUE DRAW_OBJECT_TYPE=RECTANGLE START_X=0 START_Y=0 STOP_X=100%% STOP_Y=100%% PAINT_COLOR_ARGB=FF00FF00 PAINT_STROKE_WIDTH=1 PAINT_STYLE=FILL_AND_STROKE");
 
-                testMeasurements.Add($"Measurement Mean: {sumTestMeasurements/ counterVibraOn}");
+                testMeasurements.Add($"Average of Measurements: {sumTestMeasurements/ counterVibraOn}");
                 string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
 
                 string testResultPath = @"C:\devProject\Vibra Monitor\Vibra Monitor\bin\Debug\TestData\"
@@ -95,14 +97,15 @@ public class VibrationTester
 
                 CreateTextFile(testResultPath, contentPath);
 
-                //TransferAndRenameFile(testResultPath, "/sdcard/DCIM/", timestamp + "_" + trackId + "_" + modelName + "_VibrationTestResult.txt", "VibratorTestPassed.txt");
                 PushFile("adb", @"C:\temp\VibraOk.txt", "/sdcard/DCIM/");
-                bool deviceConected = IsDeviceConnected();
-                while (deviceConected)
+                deviceConected = IsDeviceConnected();
+                while (IsDeviceConnected())
                 {
                     
                 }
                 Console.WriteLine("Celular Desconectado!");
+                testOn = false;
+
             }
             else
             {
@@ -131,7 +134,7 @@ public class VibrationTester
         {
             File.WriteAllText(path, content);
             Console.WriteLine($"File created successfully at: {path}");
-            string tempPath = @"C:\temp\VibraOk.txt";
+            string tempPath = @"C:\temp\VibraOk"+ GetDeviceModelName()+".txt";
             File.Copy(path, tempPath, overwrite: true);
         }
         catch (Exception ex)
@@ -192,7 +195,7 @@ public class VibrationTester
             ProcessStartInfo psi = new ProcessStartInfo
             {
                 FileName = "adb",
-                Arguments = "shell getprop ro.product.model",
+                Arguments = "shell getprop ro.serialno",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -227,11 +230,8 @@ public class VibrationTester
     {
         string pushCommand = $"push \"{localFilePath}\" \"{remotePath}\"";
         string renameCommand = $"mv \"{remotePath}{remoteFileName}\" \"{remotePath}{newRemoteFileName}\"";
-        Console.WriteLine(pushCommand);
         
-        PushFile("adb", localFilePath, remotePath);
-
-      
+        PushFile("adb", localFilePath, remotePath);     
     }
 
 
@@ -261,6 +261,7 @@ public class VibrationTester
 
                 Console.WriteLine("Output:");
                 Console.WriteLine(output);
+
 
                 if (!string.IsNullOrEmpty(error))
                 {

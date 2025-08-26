@@ -24,7 +24,6 @@ namespace Vibra_Monitor
             
             bool deviceConected = VibrationTester.IsDeviceConnected();
             
-            //Console.ReadKey();
             var waveIn = new WaveInEvent
             {
                 DeviceNumber = 0,
@@ -54,20 +53,25 @@ namespace Vibra_Monitor
                     Console.WriteLine($"📉 Sem vibração... ({decibels:F2} dB)");
             };
 
-
+            var testRunning = VibrationTester.testOn;
             waveIn.StartRecording();
-            Console.WriteLine("Monitorando vibrações... Pressione qualquer tecla para parar.");
+            
             while (true)
             {
-                if (deviceConected)
+                deviceConected = VibrationTester.IsDeviceConnected();
+                var testOnline = VibrationTester.testOn;
+                if (!testOnline && !deviceConected)
                 {
+                    testRunning = false;
+                }
+
+                if (deviceConected && !testRunning)
+                {
+                    testRunning = true;
                     Console.WriteLine($"Celular  conectado");
                     VibrationTester.VibraTest();
-                }
+                }                
             }
-            
-            //waveIn.StopRecording();
-
         }
         public static double AnalyzeBuffer(byte[] buffer, int bytesRecorded, double thresholdDb, out double rms, out double decibels)
         {
@@ -87,10 +91,6 @@ namespace Vibra_Monitor
 
             return decibels > thresholdDb ? decibels : double.NaN;
         }
-
-
-        
-
-
+    
     }
 }
